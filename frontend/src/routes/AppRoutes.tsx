@@ -8,6 +8,9 @@ const GenePage = lazy(() => import("@/routes/GenePage"));
 const AlignmentRoute = lazy(() => import("@/routes/AlignmentRoute"));
 const AboutPage = lazy(() => import("@/routes/AboutPage"));
 const NotFoundPage = lazy(() => import("@/routes/NotFoundPage"));
+const DesignSystemPage = import.meta.env.DEV
+  ? lazy(() => import("@/routes/DesignSystemPage"))
+  : null;
 
 function RouteFallback() {
   return (
@@ -26,6 +29,7 @@ export function AppRoutes() {
         <Route path="/gene/:id/*" element={<GenePage />} />
         <Route path="/alignment" element={<AlignmentRoute />} />
         <Route path="/about" element={<AboutPage />} />
+        {DesignSystemPage ? <Route path="/design" element={<DesignSystemPage />} /> : null}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </Suspense>

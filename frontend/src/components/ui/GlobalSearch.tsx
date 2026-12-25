@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
+import { detectIdentifier, isEntityIdentifier } from "@/services/identifiers";
 import { useAppStore } from "@/stores/useAppStore";
 import { cn } from "@/utils/cn";
 
@@ -28,8 +29,15 @@ export function GlobalSearch({
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
+
     addRecentQuery(trimmed);
-    navigate(`/explore?q=${encodeURIComponent(trimmed)}`);
+    const detected = detectIdentifier(trimmed);
+
+    if (isEntityIdentifier(detected.kind)) {
+      navigate(`/gene/${encodeURIComponent(detected.value)}`);
+    } else {
+      navigate(`/explore?q=${encodeURIComponent(trimmed)}`);
+    }
   }
 
   const isHero = size === "hero";
@@ -60,7 +68,9 @@ export function GlobalSearch({
         spellCheck={false}
         className={cn(
           "bio-seq w-full rounded-lg border border-border-default bg-surface text-fg-primary placeholder:font-sans placeholder:tracking-normal placeholder:text-fg-muted transition focus:border-border-strong focus:bg-surface-raised",
-          isHero ? "py-3.5 pl-12 pr-28 text-base shadow-lg shadow-black/40" : "py-1.5 pl-9 pr-3 text-sm",
+          isHero
+            ? "py-3.5 pl-12 pr-28 text-base shadow-lg shadow-black/40"
+            : "py-1.5 pl-9 pr-3 text-sm",
         )}
       />
       {isHero ? (
