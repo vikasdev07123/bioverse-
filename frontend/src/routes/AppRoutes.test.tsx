@@ -19,11 +19,7 @@ describe("AppRoutes", () => {
   it("renders the expected heading for /, /gene/TP53, /alignment, /about, and 404", async () => {
     const home = renderAt("/");
     expect(
-      await screen.findByRole(
-        "heading",
-        { name: /Explore The Hidden Universe of Life/i },
-        { timeout: 5000 },
-      ),
+      await screen.findByRole("heading", { name: /Explore the Code of Life/i }, { timeout: 5000 }),
     ).toBeInTheDocument();
     home.unmount();
 
@@ -58,9 +54,9 @@ describe("AppRoutes", () => {
     renderAt("/");
 
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
-    await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i });
+    await screen.findByRole("heading", { name: /Explore the Code of Life/i });
     fireEvent.change(input, { target: { value: "TP53" } });
-    await user.click(screen.getByRole("button", { name: "Begin Exploration" }));
+    await user.click(screen.getByRole("button", { name: "Open record" }));
 
     expect(
       await screen.findByRole("heading", { name: "TP53", level: 1 }, { timeout: 5000 }),
@@ -73,9 +69,9 @@ describe("AppRoutes", () => {
     renderAt("/");
 
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
-    await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i });
+    await screen.findByRole("heading", { name: /Explore the Code of Life/i });
     fireEvent.change(input, { target: { value: "12345678" } });
-    await user.click(screen.getByRole("button", { name: "Begin Exploration" }));
+    await user.click(screen.getByRole("button", { name: "Open record" }));
 
     expect(
       await screen.findByRole("heading", { name: "Explore", level: 1 }, { timeout: 5000 }),

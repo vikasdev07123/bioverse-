@@ -11,6 +11,15 @@ const NAV_ITEMS = [
   { to: "/about", label: "About", end: false },
 ] as const;
 
+const FOOTER_SOURCES = [
+  "Ensembl",
+  "UniProt",
+  "RCSB PDB",
+  "AlphaFold DB",
+  "STRING",
+  "PubMed / NCBI",
+] as const;
+
 interface AppShellProps {
   children: ReactNode;
 }
@@ -27,7 +36,7 @@ export function AppShell({ children }: AppShellProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const pageContentRef = useRef<HTMLDivElement>(null);
 
-  // Detect ~24px scroll using IntersectionObserver (avoids a scroll event listener).
+  // Detect ~24px scroll using IntersectionObserver (avoids scroll listeners).
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!sentinel || typeof IntersectionObserver === "undefined") return;
@@ -40,7 +49,7 @@ export function AppShell({ children }: AppShellProps) {
     return () => observer.disconnect();
   }, []);
 
-  // Accessible full-screen mobile dialog behavior: focus trap, Esc, inert bg, scroll lock.
+  // Accessible full-screen mobile dialog: focus trap, Esc, inert bg, scroll lock.
   useEffect(() => {
     const bg = pageContentRef.current;
     if (!menuOpen) {
@@ -97,26 +106,25 @@ export function AppShell({ children }: AppShellProps) {
 
   return (
     <div className="flex min-h-screen flex-col text-fg-primary">
-      {/* Zero-height scroll sentinel placed 24px from the top of the document */}
+      {/* Zero-height scroll sentinel placed 24px from top */}
       <div
         ref={sentinelRef}
         aria-hidden="true"
         className="pointer-events-none absolute top-0 left-0 h-6 w-px"
       />
 
-      {/* First focusable element on every page for keyboard users */}
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-accent-lime focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-lime"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-accent-lime focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-on-lime"
       >
         Skip to content
       </a>
 
       <header
         className={cn(
-          "fixed top-0 right-0 left-0 z-40 transition-colors duration-300",
+          "fixed top-0 right-0 left-0 z-40 transition-colors duration-200",
           headerSolid
-            ? "border-b border-border-subtle bg-base/80 backdrop-blur-md"
+            ? "border-b border-border-subtle bg-base/90 backdrop-blur-md"
             : "border-b border-transparent bg-transparent",
         )}
       >
@@ -126,7 +134,7 @@ export function AppShell({ children }: AppShellProps) {
             className="flex shrink-0 items-center gap-2.5 text-fg-primary transition hover:opacity-90"
           >
             <LogoMark className="h-7 w-7" />
-            <span className="font-display text-base font-semibold tracking-[0.22em]">BIOVERSE</span>
+            <span className="font-display text-sm font-semibold tracking-[0.2em]">BIOVERSE</span>
           </Link>
 
           <nav
@@ -155,9 +163,9 @@ export function AppShell({ children }: AppShellProps) {
           <div className="hidden min-[900px]:block">
             <Link
               to="/explore"
-              className="inline-flex min-h-[40px] items-center justify-center rounded-full bg-accent-lime px-5 py-2 text-sm font-semibold text-on-lime transition hover:brightness-105"
+              className="inline-flex min-h-[38px] items-center justify-center rounded-lg bg-accent-lime px-4 py-1.5 text-sm font-semibold text-on-lime transition hover:bg-accent-lime-hover"
             >
-              Start exploring
+              Explore BIOVERSE
             </Link>
           </div>
 
@@ -168,14 +176,14 @@ export function AppShell({ children }: AppShellProps) {
             aria-controls="mobile-menu-dialog"
             aria-label="Open navigation menu"
             onClick={() => setMenuOpen(true)}
-            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-border-default bg-surface/60 text-fg-primary backdrop-blur-sm transition hover:border-border-strong min-[900px]:hidden"
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-border-default bg-surface/80 text-fg-primary transition hover:border-border-strong min-[900px]:hidden"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      {/* Full-screen accessible mobile navigation dialog (under 900px) */}
+      {/* Accessible mobile navigation dialog */}
       {menuOpen ? (
         <div
           ref={dialogRef}
@@ -183,7 +191,7 @@ export function AppShell({ children }: AppShellProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Navigation menu"
-          className="fixed inset-0 z-50 flex flex-col bg-base/98 px-6 py-5 backdrop-blur-md transition-opacity duration-200 min-[900px]:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-base px-6 py-5 min-[900px]:hidden"
         >
           <div className="flex items-center justify-between">
             <Link
@@ -192,7 +200,7 @@ export function AppShell({ children }: AppShellProps) {
               className="flex items-center gap-2.5 text-fg-primary"
             >
               <LogoMark className="h-7 w-7" />
-              <span className="font-display text-base font-semibold tracking-[0.22em]">
+              <span className="font-display text-sm font-semibold tracking-[0.2em]">
                 BIOVERSE
               </span>
             </Link>
@@ -201,13 +209,13 @@ export function AppShell({ children }: AppShellProps) {
               type="button"
               aria-label="Close navigation menu"
               onClick={closeMenuAndReturnFocus}
-              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-full border border-border-default text-fg-primary transition hover:border-border-strong"
+              className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-border-default text-fg-primary transition hover:border-border-strong"
             >
               <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
-          <nav aria-label="Mobile navigation" className="mt-14 flex flex-col gap-5">
+          <nav aria-label="Mobile navigation" className="mt-12 flex flex-col gap-5">
             {NAV_ITEMS.map((item) => (
               <NavLink
                 key={item.to}
@@ -216,7 +224,7 @@ export function AppShell({ children }: AppShellProps) {
                 onClick={() => setMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    "font-display text-3xl font-semibold tracking-tight transition",
+                    "font-display text-2xl font-semibold tracking-tight transition",
                     isActive ? "text-accent-lime" : "text-fg-primary hover:text-accent-lime",
                   )
                 }
@@ -230,30 +238,88 @@ export function AppShell({ children }: AppShellProps) {
             <Link
               to="/explore"
               onClick={() => setMenuOpen(false)}
-              className="inline-flex min-h-[48px] w-full items-center justify-center rounded-full bg-accent-lime px-6 text-base font-semibold text-on-lime transition hover:brightness-105"
+              className="inline-flex min-h-[46px] w-full items-center justify-center rounded-lg bg-accent-lime px-6 text-sm font-semibold text-on-lime transition hover:bg-accent-lime-hover"
             >
-              Start exploring
+              Explore BIOVERSE
             </Link>
           </div>
         </div>
       ) : null}
 
-      {/* Page content wrapper marked `inert` while mobile menu dialog is open */}
       <div ref={pageContentRef} className="flex min-h-screen flex-col">
         <main
           id="main-content"
           className={cn(
             "w-full flex-1",
-            isHome ? "" : "mx-auto max-w-7xl px-4 pt-24 pb-12 sm:px-6 lg:px-8",
+            isHome ? "" : "mx-auto max-w-7xl px-4 pt-24 pb-16 sm:px-6 lg:px-8",
           )}
         >
           {children}
         </main>
 
-        <footer className="border-t border-border-subtle bg-surface/60">
-          <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-2 px-4 py-6 text-xs text-fg-muted sm:flex-row sm:items-center sm:px-6 lg:px-8">
-            <p>Data from public scientific databases. Every record shows its source.</p>
-            <p className="bio-seq text-fg-muted">BIOVERSE v0.2 · Research &amp; education only</p>
+        <footer className="border-t border-border-subtle bg-surface/50">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="lg:col-span-2">
+                <Link to="/" className="inline-flex items-center gap-2.5 text-fg-primary">
+                  <LogoMark className="h-6 w-6" />
+                  <span className="font-display text-sm font-semibold tracking-[0.2em]">
+                    BIOVERSE
+                  </span>
+                </Link>
+                <p className="mt-3 max-w-sm text-sm leading-relaxed text-fg-muted">
+                  A transparent bioinformatics exploration platform for human genes, proteins,
+                  structures, variants, networks, and scientific literature.
+                </p>
+                <p className="mt-3 text-xs text-fg-muted">
+                  For research and education only. No clinical interpretation.
+                </p>
+              </div>
+
+              <div>
+                <h2 className="bio-seq text-[11px] font-medium uppercase tracking-[0.14em] text-fg-secondary">
+                  Platform
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm text-fg-muted">
+                  <li>
+                    <Link to="/explore" className="transition hover:text-fg-primary">
+                      Explore Identifiers
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/gene/TP53" className="transition hover:text-fg-primary">
+                      Sample Entity (TP53)
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/alignment" className="transition hover:text-fg-primary">
+                      Alignment Studio
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/about" className="transition hover:text-fg-primary">
+                      Methods &amp; Sources
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              <div>
+                <h2 className="bio-seq text-[11px] font-medium uppercase tracking-[0.14em] text-fg-secondary">
+                  Planned Sources
+                </h2>
+                <ul className="mt-3 space-y-2 text-sm text-fg-muted">
+                  {FOOTER_SOURCES.map((source) => (
+                    <li key={source}>{source}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-border-subtle pt-6 text-xs text-fg-muted sm:flex-row sm:items-center">
+              <p>Data from public scientific databases. Every record shows its source.</p>
+              <p className="bio-seq">BIOVERSE v0.3 · Frontend-only edition</p>
+            </div>
           </div>
         </footer>
       </div>

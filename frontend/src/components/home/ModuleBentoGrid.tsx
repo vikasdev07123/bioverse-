@@ -29,14 +29,14 @@ function DnaIllustration() {
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            stroke={i % 2 === 0 ? "#B7F34A" : "#8057FF"}
-            strokeWidth="2"
-            opacity={a.depth >= 0 ? 0.75 : 0.35}
+            stroke={i % 2 === 0 ? "#9FC96B" : "#67B7C2"}
+            strokeWidth="1.8"
+            opacity={a.depth >= 0 ? 0.72 : 0.32}
           />
         );
       })}
-      <path d={pathA} stroke="#B7F34A" strokeWidth="2.8" strokeLinecap="round" />
-      <path d={pathB} stroke="#B7A2FF" strokeWidth="2.8" strokeLinecap="round" opacity="0.9" />
+      <path d={pathA} stroke="#9FC96B" strokeWidth="2.4" strokeLinecap="round" />
+      <path d={pathB} stroke="#B9AFE0" strokeWidth="2.4" strokeLinecap="round" opacity="0.88" />
     </svg>
   );
 }
@@ -47,23 +47,23 @@ function ProteinIllustration() {
     <svg viewBox="0 0 180 100" className="h-24 w-full" fill="none" aria-hidden="true">
       <path
         d="M14 68 C26 20, 44 20, 52 62 C60 88, 76 82, 86 42"
-        stroke="#B7F34A"
-        strokeWidth="6"
+        stroke="#9FC96B"
+        strokeWidth="5"
         strokeLinecap="round"
-        opacity="0.9"
+        opacity="0.85"
       />
       <path
         d="M86 42 L116 42 L116 32 L136 50 L116 68 L116 58 L86 58 Z"
-        fill="#B7F34A"
-        opacity="0.22"
-        stroke="#B7F34A"
-        strokeWidth="1.5"
+        fill="#9FC96B"
+        opacity="0.16"
+        stroke="#9FC96B"
+        strokeWidth="1.4"
         strokeLinejoin="round"
       />
       <path
         d="M138 50 C148 50, 152 28, 166 28"
-        stroke="#B7A2FF"
-        strokeWidth="3"
+        stroke="#67B7C2"
+        strokeWidth="2.5"
         strokeLinecap="round"
       />
     </svg>

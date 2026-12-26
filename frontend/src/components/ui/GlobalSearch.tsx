@@ -6,7 +6,7 @@ import { useAppStore } from "@/stores/useAppStore";
 import { cn } from "@/utils/cn";
 
 interface GlobalSearchProps {
-  /** Visual size: compact for inline pages, hero for the bordered landing block. */
+  /** Visual size: compact for inline pages, hero for the landing search bar. */
   size?: "compact" | "hero";
   placeholder?: string;
   initialValue?: string;
@@ -24,7 +24,7 @@ export function GlobalSearch({
   initialValue = "",
   label = "Search a human gene, Ensembl ID, UniProt accession, PDB ID, or PMID",
   className,
-  buttonLabel = "Begin Exploration",
+  buttonLabel = "Search",
   onBeforeNavigate,
 }: GlobalSearchProps) {
   const [query, setQuery] = useState(initialValue);
@@ -72,7 +72,7 @@ export function GlobalSearch({
       className={cn(
         "relative flex w-full items-center",
         isHero
-          ? "flex-col gap-2 rounded-2xl border border-accent-lime/60 bg-surface/90 p-2 shadow-[0_0_40px_rgba(183,243,74,0.08)] backdrop-blur-md sm:flex-row sm:gap-2 sm:rounded-full"
+          ? "flex-col gap-2 rounded-xl border border-border-default bg-surface/95 p-1.5 backdrop-blur-sm transition-colors focus-within:border-border-strong sm:flex-row"
           : "",
         className,
       )}
@@ -86,7 +86,7 @@ export function GlobalSearch({
           aria-hidden="true"
           className={cn(
             "pointer-events-none absolute text-fg-muted",
-            isHero ? "left-4 h-5 w-5" : "left-3 h-4 w-4",
+            isHero ? "left-3.5 h-4 w-4" : "left-3 h-4 w-4",
           )}
         />
         <input
@@ -101,7 +101,7 @@ export function GlobalSearch({
           className={cn(
             "bio-seq w-full text-fg-primary placeholder:font-sans placeholder:tracking-normal placeholder:text-fg-muted transition",
             isHero
-              ? "min-h-[48px] rounded-xl bg-transparent py-2.5 pl-11 pr-3 text-sm focus:outline-none sm:rounded-full sm:text-base"
+              ? "min-h-[44px] rounded-lg bg-transparent py-2 pl-10 pr-3 text-sm focus:outline-none"
               : "min-h-[44px] rounded-lg border border-border-default bg-surface py-2 pl-9 pr-3 text-sm focus:border-border-strong focus:bg-surface-raised",
           )}
         />
@@ -110,7 +110,7 @@ export function GlobalSearch({
       {isHero ? (
         <button
           type="submit"
-          className="cta-gradient inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-xl px-6 py-2.5 text-sm font-semibold whitespace-nowrap transition hover:brightness-110 active:brightness-95 sm:w-auto sm:rounded-full"
+          className="inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-lg bg-surface-raised px-5 py-2 text-sm font-medium text-fg-primary border border-border-default transition hover:border-border-strong hover:bg-surface-hover sm:w-auto"
         >
           {buttonLabel}
         </button>
