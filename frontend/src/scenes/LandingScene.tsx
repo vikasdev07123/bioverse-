@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
+import gsap from "gsap";
 import * as THREE from "three";
 import { generateHelix } from "@/scenes/helix";
 import {
@@ -8,6 +9,7 @@ import {
   TIER_SETTINGS,
   type ActiveQualityTier,
 } from "@/scenes/quality";
+import { useSceneStore } from "@/stores/sceneStore";
 
 const COLOR_CYAN = new THREE.Color("#22d3ee");
 const COLOR_VIOLET = new THREE.Color("#8b5cf6");
@@ -243,13 +245,18 @@ function DnaHelix({ steps, isNarrow }: { steps: number; isNarrow: boolean }) {
 function SceneController({
   onFirstFrame,
   onMeasuredFps,
+  isNarrow,
 }: {
   onFirstFrame: () => void;
   onMeasuredFps: (fps: number) => void;
+  isNarrow: boolean;
 }) {
   const hasRenderedFirstRef = useRef(false);
   const pointerTarget = useRef({ x: 0, y: 0 });
   const finePointerRef = useRef(false);
+  const cameraRef = useRef<THREE.Camera | null>(null);
+  const diveTweenRef = useRef<gsap.core.Tween | null>(null);
+  const isDivingRef = useRef(false);
 
   // FPS measurement refs (runs for ~2 seconds after mount, plus live debug updates)
   const frameCountRef = useRef(0);
@@ -271,16 +278,68 @@ function SceneController({
     return () => window.removeEventListener("pointermove", handleMove);
   }, []);
 
+  // Register the GSAP camera dive runner so search/chips can glide toward the helix.
+  useEffect(() => {
+    const store = useSceneStore.getState();
+    const targetX = isNarrow ? 0 : 2.9;
+
+    store.registerDiveRunner(
+      () =>
+        new Promise<void>((resolve) => {
+          const camera = cameraRef.current;
+          if (!camera) {
+            resolve();
+            return;
+          }
+
+          isDivingRef.current = true;
+          diveTweenRef.current?.kill();
+
+          const state = { t: 0 };
+          const startX = camera.position.x;
+          const startY = camera.position.y;
+          const startZ = camera.position.z;
+
+          diveTweenRef.current = gsap.to(state, {
+            t: 1,
+            duration: 0.65,
+            ease: "power2.inOut",
+            onUpdate: () => {
+              camera.position.x = THREE.MathUtils.lerp(startX, targetX * 0.65, state.t);
+              camera.position.y = THREE.MathUtils.lerp(startY, 0, state.t);
+              camera.position.z = THREE.MathUtils.lerp(startZ, 2.2, state.t);
+              camera.lookAt(targetX * state.t, 0, -1.2);
+              useSceneStore.getState().setOverlayOpacity(state.t);
+            },
+            onComplete: () => {
+              resolve();
+            },
+          });
+        }),
+    );
+
+    return () => {
+      diveTweenRef.current?.kill();
+      diveTweenRef.current = null;
+      isDivingRef.current = false;
+      useSceneStore.getState().registerDiveRunner(null);
+      useSceneStore.getState().setReady(false);
+    };
+  }, [isNarrow]);
+
   useFrame((state, delta) => {
+    cameraRef.current = state.camera;
+
     if (!hasRenderedFirstRef.current) {
       hasRenderedFirstRef.current = true;
+      useSceneStore.getState().setReady(true);
       onFirstFrame();
     }
 
     // Clamp huge deltas (e.g. returning from another tab) so parallax never jumps.
     const dt = Math.min(delta, 0.1);
 
-    if (finePointerRef.current) {
+    if (finePointerRef.current && !isDivingRef.current) {
       const factor = 1 - Math.exp(-3.5 * dt);
       state.camera.position.x = THREE.MathUtils.lerp(
         state.camera.position.x,
@@ -400,7 +459,11 @@ export default function LandingScene() {
 
         <ParticleField count={settings.particles} />
         <DnaHelix steps={settings.helixSteps} isNarrow={isNarrow} />
-        <SceneController onFirstFrame={() => setReady(true)} onMeasuredFps={handleMeasuredFps} />
+        <SceneController
+          onFirstFrame={() => setReady(true)}
+          onMeasuredFps={handleMeasuredFps}
+          isNarrow={isNarrow}
+        />
       </Canvas>
 
       {showFpsDebug ? (

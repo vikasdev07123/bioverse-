@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ExternalLink, Sparkles } from "lucide-react";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
@@ -8,6 +8,7 @@ import { detectWebGLSupport, useReducedEffects } from "@/hooks/useReducedEffects
 import { chooseQualityTier } from "@/scenes/quality";
 import { SceneErrorBoundary } from "@/scenes/SceneErrorBoundary";
 import { StaticHelixFallback } from "@/scenes/StaticHelixFallback";
+import { useSceneStore } from "@/stores/sceneStore";
 
 // Lazy-load the 3D scene so Three.js never blocks the initial page paint or main JS budget.
 const LandingScene = lazy(() => import("@/scenes/LandingScene"));
@@ -130,17 +131,39 @@ export default function HomePage() {
 
   const heroContentRef = useRef<HTMLDivElement>(null);
   const cardsSectionRef = useRef<HTMLElement>(null);
+  const navigate = useNavigate();
 
   const { reducedMotion, userReduced, toggleUserReduced } = useReducedEffects();
   const [webglAvailable] = useState<boolean>(detectWebGLSupport);
   const [shouldLoadScene, setShouldLoadScene] = useState(false);
   const [cardsVisible, setCardsVisible] = useState(reducedMotion);
+  const overlayOpacity = useSceneStore((state) => state.overlayOpacity);
 
   const qualityTier = chooseQualityTier({
     webgl: webglAvailable,
     reducedMotion,
     userReduced,
   });
+
+  // Keep sceneStore synchronized with the current tier and motion preference.
+  useEffect(() => {
+    const store = useSceneStore.getState();
+    store.setTier(qualityTier);
+    store.setReducedMotion(reducedMotion);
+    return () => {
+      useSceneStore.getState().resetDive();
+    };
+  }, [qualityTier, reducedMotion]);
+
+  async function runDiveBeforeNavigate() {
+    await useSceneStore.getState().dive();
+  }
+
+  async function handleExampleClick(symbol: string) {
+    await useSceneStore.getState().dive();
+    navigate(`/gene/${symbol}`);
+    useSceneStore.getState().resetDive();
+  }
 
   // Defer loading the 3D chunk until after the first paint so text/search stay instant.
   useEffect(() => {
@@ -193,6 +216,15 @@ export default function HomePage() {
 
   return (
     <div className="w-full">
+      {/* Full-screen fade overlay driven by the camera dive transition */}
+      {overlayOpacity > 0 ? (
+        <div
+          aria-hidden="true"
+          style={{ opacity: overlayOpacity }}
+          className="pointer-events-none fixed inset-0 z-50 bg-base"
+        />
+      ) : null}
+
       {/* Full-height cinematic hero */}
       <section className="relative flex min-h-[100svh] w-full items-center overflow-hidden bg-base">
         {/* Background layer: lazy 3D scene or static inline-SVG helix fallback */}
@@ -257,7 +289,11 @@ export default function HomePage() {
             </p>
 
             <div data-hero-item className="mt-8 w-full max-w-xl">
-              <GlobalSearch size="hero" label="Search a human gene or scientific identifier" />
+              <GlobalSearch
+                size="hero"
+                label="Search a human gene or scientific identifier"
+                onBeforeNavigate={runDiveBeforeNavigate}
+              />
             </div>
 
             <div
@@ -266,14 +302,15 @@ export default function HomePage() {
             >
               <span>Try:</span>
               {EXAMPLE_GENES.map((gene) => (
-                <Link
+                <button
                   key={gene.symbol}
-                  to={`/gene/${gene.symbol}`}
+                  type="button"
                   title={gene.note}
-                  className="bio-seq inline-flex min-h-[36px] items-center rounded-full border border-border-default bg-surface/85 px-3.5 py-1 text-xs font-medium text-fg-primary backdrop-blur-sm transition hover:border-border-strong hover:text-accent-cyan"
+                  onClick={() => void handleExampleClick(gene.symbol)}
+                  className="bio-seq inline-flex min-h-[36px] cursor-pointer items-center rounded-full border border-border-default bg-surface/85 px-3.5 py-1 text-xs font-medium text-fg-primary backdrop-blur-sm transition hover:border-border-strong hover:text-accent-cyan"
                 >
                   {gene.symbol}
-                </Link>
+                </button>
               ))}
             </div>
           </div>

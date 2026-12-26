@@ -12,6 +12,8 @@ interface GlobalSearchProps {
   initialValue?: string;
   label?: string;
   className?: string;
+  /** Optional async transition hook (used on the home hero to run the camera dive). */
+  onBeforeNavigate?: () => Promise<void>;
 }
 
 export function GlobalSearch({
@@ -20,18 +22,23 @@ export function GlobalSearch({
   initialValue = "",
   label = "Search biological records",
   className,
+  onBeforeNavigate,
 }: GlobalSearchProps) {
   const [query, setQuery] = useState(initialValue);
   const navigate = useNavigate();
   const addRecentQuery = useAppStore((state) => state.addRecentQuery);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = query.trim();
     if (!trimmed) return;
 
     addRecentQuery(trimmed);
     const detected = detectIdentifier(trimmed);
+
+    if (onBeforeNavigate) {
+      await onBeforeNavigate();
+    }
 
     if (isEntityIdentifier(detected.kind)) {
       navigate(`/gene/${encodeURIComponent(detected.value)}`);
