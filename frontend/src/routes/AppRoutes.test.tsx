@@ -19,7 +19,7 @@ describe("AppRoutes", () => {
   it("renders the expected heading for /, /gene/TP53, /alignment, /about, and 404", async () => {
     const home = renderAt("/");
     expect(
-      await screen.findByRole("heading", { name: "Explore the Hidden Universe of Life" }),
+      await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i }),
     ).toBeInTheDocument();
     home.unmount();
 

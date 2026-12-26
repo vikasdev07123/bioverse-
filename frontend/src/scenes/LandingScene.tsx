@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import gsap from "gsap";
 import * as THREE from "three";
-import { generateHelix } from "@/scenes/helix";
+import { generateHelix, type Point3D } from "@/scenes/helix";
 import {
   chooseQualityTier,
   stepDownTier,
@@ -11,23 +11,61 @@ import {
 } from "@/scenes/quality";
 import { useSceneStore } from "@/stores/sceneStore";
 
-const COLOR_CYAN = new THREE.Color("#22d3ee");
-const COLOR_VIOLET = new THREE.Color("#8b5cf6");
+const COLOR_LIME = new THREE.Color("#B7F34A");
+const COLOR_VIOLET = new THREE.Color("#8057FF");
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
-/**
- * Deterministic pseudo-random helper so particle positions stay stable across
- * re-renders without calling Math.random() inside React render bodies.
- */
+const TUBE_SEGMENTS: Record<ActiveQualityTier, { tubular: number; radial: number }> = {
+  high: { tubular: 160, radial: 10 },
+  medium: { tubular: 112, radial: 8 },
+  low: { tubular: 72, radial: 6 },
+};
+
+const PARTICLE_COUNTS: Record<ActiveQualityTier, number> = {
+  high: 750,
+  medium: 420,
+  low: 220,
+};
+
 function seededRandom(seed: number): number {
   const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
   return x - Math.floor(x);
 }
 
 /**
- * Background star/molecule dust rendered as ONE THREE.Points draw call.
- * Uses vertex colors (cyan and violet) and additive blending for a soft glow.
+ * Builds a smooth THREE.TubeGeometry along a CatmullRomCurve3 through the strand
+ * points, with vertex colors blending from lime at the top to violet at the bottom.
  */
+function buildColoredTube(
+  points: Point3D[],
+  height: number,
+  tubularSegments: number,
+  radialSegments: number,
+): THREE.TubeGeometry {
+  const vectors = points.map((p) => new THREE.Vector3(p.x, p.y, p.z));
+  const curve = new THREE.CatmullRomCurve3(vectors);
+  const geometry = new THREE.TubeGeometry(curve, tubularSegments, 0.085, radialSegments, false);
+
+  const posAttr = geometry.getAttribute("position");
+  const colors = new Float32Array(posAttr.count * 3);
+  const tempColor = new THREE.Color();
+  const halfHeight = height / 2;
+
+  for (let i = 0; i < posAttr.count; i++) {
+    const y = posAttr.getY(i);
+    // 0 at bottom (violet) -> 1 at top (lime)
+    const t = THREE.MathUtils.clamp((y + halfHeight) / height, 0, 1);
+    tempColor.copy(COLOR_VIOLET).lerp(COLOR_LIME, t);
+    colors[i * 3] = tempColor.r;
+    colors[i * 3 + 1] = tempColor.g;
+    colors[i * 3 + 2] = tempColor.b;
+  }
+
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  return geometry;
+}
+
+/** Subtle ambient dust field rendered as a single draw call; dimmer toward the back. */
 function ParticleField({ count }: { count: number }) {
   const pointsRef = useRef<THREE.Points>(null);
 
@@ -35,21 +73,26 @@ function ParticleField({ count }: { count: number }) {
     const geom = new THREE.BufferGeometry();
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
+    const temp = new THREE.Color();
 
     for (let i = 0; i < count; i++) {
-      const r = seededRandom(i * 3 + 1);
-      const s = seededRandom(i * 3 + 2);
-      const t = seededRandom(i * 3 + 3);
+      const rx = seededRandom(i * 3 + 1);
+      const ry = seededRandom(i * 3 + 2);
+      const rz = seededRandom(i * 3 + 3);
 
-      positions[i * 3] = (r - 0.5) * 26;
-      positions[i * 3 + 1] = (s - 0.5) * 18;
-      positions[i * 3 + 2] = (t - 0.5) * 18 - 3;
+      const x = (rx - 0.5) * 24;
+      const y = (ry - 0.5) * 16;
+      const z = (rz - 0.5) * 18 - 4;
+      positions[i * 3] = x;
+      positions[i * 3 + 1] = y;
+      positions[i * 3 + 2] = z;
 
-      // Alternate softly between cyan and violet tints.
-      const tint = i % 3 === 0 ? COLOR_VIOLET : COLOR_CYAN;
-      colors[i * 3] = tint.r;
-      colors[i * 3 + 1] = tint.g;
-      colors[i * 3 + 2] = tint.b;
+      // Dim particles farther behind the helix so the foreground stays crisp.
+      const depthFade = THREE.MathUtils.clamp((z + 13) / 18, 0.2, 1);
+      temp.copy(i % 3 === 0 ? COLOR_VIOLET : COLOR_LIME).multiplyScalar(depthFade * 0.85);
+      colors[i * 3] = temp.r;
+      colors[i * 3 + 1] = temp.g;
+      colors[i * 3 + 2] = temp.b;
     }
 
     geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
@@ -60,68 +103,66 @@ function ParticleField({ count }: { count: number }) {
   const material = useMemo(
     () =>
       new THREE.PointsMaterial({
-        size: 0.065,
+        size: 0.055,
         vertexColors: true,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.55,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
       }),
     [],
   );
 
-  // Free GPU buffers when the particle count changes or the scene unmounts.
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
 
   useFrame((_, delta) => {
     if (!pointsRef.current) return;
-    pointsRef.current.rotation.y += delta * 0.015;
-    pointsRef.current.rotation.x += delta * 0.005;
+    pointsRef.current.rotation.y += delta * 0.012;
   });
 
   return <points ref={pointsRef} geometry={geometry} material={material} />;
 }
 
 /**
- * Procedural DNA double helix built from three InstancedMesh objects
- * (strand A spheres, strand B spheres, and base-pair cylinder rungs).
- * Instancing draws all spheres/rungs in just 3 GPU draw calls.
+ * Glossy procedural DNA double helix:
+ * - Two smooth TubeGeometry backbones (vertex-colored lime top -> violet bottom)
+ * - Instanced capsule half-rungs meeting at the midpoint, alternating A-T / G-C pairs
  */
-function DnaHelix({ steps, isNarrow }: { steps: number; isNarrow: boolean }) {
+function DnaHelix({ tier, isNarrow }: { tier: ActiveQualityTier; isNarrow: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
-  const strandARef = useRef<THREE.InstancedMesh>(null);
-  const strandBRef = useRef<THREE.InstancedMesh>(null);
-  const rungsRef = useRef<THREE.InstancedMesh>(null);
+  const halfARef = useRef<THREE.InstancedMesh>(null);
+  const halfBRef = useRef<THREE.InstancedMesh>(null);
+
+  const steps = Math.max(24, Math.round(TIER_SETTINGS[tier].helixSteps * 0.55));
+  const { tubular, radial } = TUBE_SEGMENTS[tier];
+  const height = 8.4;
 
   const helix = useMemo(
-    () => generateHelix({ turns: 2.6, radius: 1.15, height: 8.4, steps }),
+    () => generateHelix({ turns: 2.5, radius: 1.15, height, steps }),
     [steps],
   );
 
-  const sphereGeometry = useMemo(() => new THREE.SphereGeometry(0.11, 10, 10), []);
-  const rungGeometry = useMemo(() => new THREE.CylinderGeometry(0.032, 0.032, 1, 6), []);
-
-  const strandAMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#22d3ee",
-        emissive: "#0891b2",
-        emissiveIntensity: 0.9,
-        roughness: 0.25,
-        metalness: 0.2,
-      }),
-    [],
+  const tubeA = useMemo(
+    () => buildColoredTube(helix.strandA, height, tubular, radial),
+    [helix.strandA, tubular, radial],
+  );
+  const tubeB = useMemo(
+    () => buildColoredTube(helix.strandB, height, tubular, radial),
+    [helix.strandB, tubular, radial],
   );
 
-  const strandBMaterial = useMemo(
+  // Unit capsule centered at origin, scaled per rung to span half the diameter.
+  const capsuleGeometry = useMemo(() => new THREE.CapsuleGeometry(0.042, 0.92, 4, 8), []);
+
+  const backboneMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
-        color: "#a78bfa",
-        emissive: "#6d28d9",
-        emissiveIntensity: 0.85,
-        roughness: 0.25,
-        metalness: 0.2,
+        vertexColors: true,
+        roughness: 0.35,
+        metalness: 0.15,
+        emissive: "#231a42",
+        emissiveIntensity: 0.45,
       }),
     [],
   );
@@ -130,26 +171,29 @@ function DnaHelix({ steps, isNarrow }: { steps: number; isNarrow: boolean }) {
     () =>
       new THREE.MeshStandardMaterial({
         color: "#ffffff",
-        emissive: "#38bdf8",
+        roughness: 0.35,
+        metalness: 0.12,
+        emissive: "#1a2010",
         emissiveIntensity: 0.35,
-        roughness: 0.4,
-        metalness: 0.1,
       }),
     [],
   );
 
-  useEffect(
-    () => () => {
-      sphereGeometry.dispose();
-      rungGeometry.dispose();
-      strandAMaterial.dispose();
-      strandBMaterial.dispose();
-      rungMaterial.dispose();
-    },
-    [sphereGeometry, rungGeometry, strandAMaterial, strandBMaterial, rungMaterial],
-  );
+  useEffect(() => {
+    return () => {
+      tubeA.dispose();
+      tubeB.dispose();
+    };
+  }, [tubeA, tubeB]);
 
-  // Position every sphere and cylinder instance once per helix step count.
+  useEffect(() => {
+    return () => {
+      capsuleGeometry.dispose();
+      backboneMaterial.dispose();
+      rungMaterial.dispose();
+    };
+  }, [capsuleGeometry, backboneMaterial, rungMaterial]);
+
   useEffect(() => {
     const dummy = new THREE.Object3D();
     const vecA = new THREE.Vector3();
@@ -158,90 +202,77 @@ function DnaHelix({ steps, isNarrow }: { steps: number; isNarrow: boolean }) {
     const dir = new THREE.Vector3();
     const quat = new THREE.Quaternion();
 
-    helix.strandA.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      strandARef.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (strandARef.current) strandARef.current.instanceMatrix.needsUpdate = true;
-
-    helix.strandB.forEach((p, i) => {
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      strandBRef.current?.setMatrixAt(i, dummy.matrix);
-    });
-    if (strandBRef.current) strandBRef.current.instanceMatrix.needsUpdate = true;
-
     helix.rungs.forEach((rung, i) => {
       vecA.set(rung.a.x, rung.a.y, rung.a.z);
       vecB.set(rung.b.x, rung.b.y, rung.b.z);
       midpoint.addVectors(vecA, vecB).multiplyScalar(0.5);
       dir.subVectors(vecB, vecA);
-      const length = dir.length();
+      const halfLen = dir.length() * 0.48;
       dir.normalize();
-
       quat.setFromUnitVectors(UP_AXIS, dir);
-      dummy.position.copy(midpoint);
-      dummy.quaternion.copy(quat);
-      // Cylinder height is 1, so scaling Y stretches it to span A -> B exactly.
-      dummy.scale.set(1, length, 1);
-      dummy.updateMatrix();
 
-      rungsRef.current?.setMatrixAt(i, dummy.matrix);
-      // Alternate base-pair colors: cyan (A–T) and violet (G–C).
-      rungsRef.current?.setColorAt(i, i % 2 === 0 ? COLOR_CYAN : COLOR_VIOLET);
+      // Half A: strand A -> midpoint
+      dummy.position.addVectors(vecA, midpoint).multiplyScalar(0.5);
+      dummy.quaternion.copy(quat);
+      dummy.scale.set(1, halfLen, 1);
+      dummy.updateMatrix();
+      halfARef.current?.setMatrixAt(i, dummy.matrix);
+
+      // Half B: midpoint -> strand B
+      dummy.position.addVectors(midpoint, vecB).multiplyScalar(0.5);
+      dummy.quaternion.copy(quat);
+      dummy.scale.set(1, halfLen, 1);
+      dummy.updateMatrix();
+      halfBRef.current?.setMatrixAt(i, dummy.matrix);
+
+      // Alternate lime/violet halves across consecutive base-pair rungs.
+      const even = i % 2 === 0;
+      halfARef.current?.setColorAt(i, even ? COLOR_LIME : COLOR_VIOLET);
+      halfBRef.current?.setColorAt(i, even ? COLOR_VIOLET : COLOR_LIME);
     });
 
-    if (rungsRef.current) {
-      rungsRef.current.instanceMatrix.needsUpdate = true;
-      if (rungsRef.current.instanceColor) rungsRef.current.instanceColor.needsUpdate = true;
+    if (halfARef.current) {
+      halfARef.current.instanceMatrix.needsUpdate = true;
+      if (halfARef.current.instanceColor) halfARef.current.instanceColor.needsUpdate = true;
+    }
+    if (halfBRef.current) {
+      halfBRef.current.instanceMatrix.needsUpdate = true;
+      if (halfBRef.current.instanceColor) halfBRef.current.instanceColor.needsUpdate = true;
     }
   }, [helix]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
     groupRef.current.rotation.y += delta * 0.22;
-    groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.65) * 0.18;
+    groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 0.65) * 0.16;
   });
 
-  // Push the helix to the right on desktop; center softly behind text on phones.
-  const positionX = isNarrow ? 0 : 2.9;
+  const positionX = isNarrow ? 0 : 2.85;
   const scale = isNarrow ? 0.78 : 1;
 
   return (
     <group
       ref={groupRef}
       position={[positionX, 0, -1.2]}
-      rotation={[0.12, 0, -0.34]}
+      rotation={[0.14, 0, -0.34]}
       scale={scale}
     >
+      <mesh geometry={tubeA} material={backboneMaterial} />
+      <mesh geometry={tubeB} material={backboneMaterial} />
       <instancedMesh
-        ref={strandARef}
-        args={[sphereGeometry, strandAMaterial, steps]}
+        ref={halfARef}
+        args={[capsuleGeometry, rungMaterial, steps]}
         frustumCulled={false}
       />
       <instancedMesh
-        ref={strandBRef}
-        args={[sphereGeometry, strandBMaterial, steps]}
-        frustumCulled={false}
-      />
-      <instancedMesh
-        ref={rungsRef}
-        args={[rungGeometry, rungMaterial, steps]}
+        ref={halfBRef}
+        args={[capsuleGeometry, rungMaterial, steps]}
         frustumCulled={false}
       />
     </group>
   );
 }
 
-/**
- * Handles gentle pointer parallax on fine-pointer devices, first-frame callback,
- * and a one-shot 2-second FPS probe that steps quality DOWN if needed.
- */
 function SceneController({
   onFirstFrame,
   onMeasuredFps,
@@ -258,7 +289,6 @@ function SceneController({
   const diveTweenRef = useRef<gsap.core.Tween | null>(null);
   const isDivingRef = useRef(false);
 
-  // FPS measurement refs (runs for ~2 seconds after mount, plus live debug updates)
   const frameCountRef = useRef(0);
   const elapsedRef = useRef(0);
   const hasSteppedRef = useRef(false);
@@ -270,18 +300,17 @@ function SceneController({
     function handleMove(event: PointerEvent) {
       const nx = (event.clientX / window.innerWidth) * 2 - 1;
       const ny = (event.clientY / window.innerHeight) * 2 - 1;
-      pointerTarget.current.x = nx * 0.55;
-      pointerTarget.current.y = -ny * 0.35;
+      pointerTarget.current.x = nx * 0.5;
+      pointerTarget.current.y = -ny * 0.3;
     }
 
     window.addEventListener("pointermove", handleMove, { passive: true });
     return () => window.removeEventListener("pointermove", handleMove);
   }, []);
 
-  // Register the GSAP camera dive runner so search/chips can glide toward the helix.
   useEffect(() => {
     const store = useSceneStore.getState();
-    const targetX = isNarrow ? 0 : 2.9;
+    const targetX = isNarrow ? 0 : 2.85;
 
     store.registerDiveRunner(
       () =>
@@ -295,21 +324,21 @@ function SceneController({
           isDivingRef.current = true;
           diveTweenRef.current?.kill();
 
-          const state = { t: 0 };
+          const tweenState = { t: 0 };
           const startX = camera.position.x;
           const startY = camera.position.y;
           const startZ = camera.position.z;
 
-          diveTweenRef.current = gsap.to(state, {
+          diveTweenRef.current = gsap.to(tweenState, {
             t: 1,
             duration: 0.65,
             ease: "power2.inOut",
             onUpdate: () => {
-              camera.position.x = THREE.MathUtils.lerp(startX, targetX * 0.65, state.t);
-              camera.position.y = THREE.MathUtils.lerp(startY, 0, state.t);
-              camera.position.z = THREE.MathUtils.lerp(startZ, 2.2, state.t);
-              camera.lookAt(targetX * state.t, 0, -1.2);
-              useSceneStore.getState().setOverlayOpacity(state.t);
+              camera.position.x = THREE.MathUtils.lerp(startX, targetX * 0.65, tweenState.t);
+              camera.position.y = THREE.MathUtils.lerp(startY, 0, tweenState.t);
+              camera.position.z = THREE.MathUtils.lerp(startZ, 2.2, tweenState.t);
+              camera.lookAt(targetX * tweenState.t, 0, -1.2);
+              useSceneStore.getState().setOverlayOpacity(tweenState.t);
             },
             onComplete: () => {
               resolve();
@@ -336,7 +365,6 @@ function SceneController({
       onFirstFrame();
     }
 
-    // Clamp huge deltas (e.g. returning from another tab) so parallax never jumps.
     const dt = Math.min(delta, 0.1);
 
     if (finePointerRef.current && !isDivingRef.current) {
@@ -389,14 +417,12 @@ export default function LandingScene() {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("debug") === "fps";
 
-  // Pause rendering when browser tab is hidden.
   useEffect(() => {
     const handleVisibility = () => setIsTabHidden(document.hidden);
     document.addEventListener("visibilitychange", handleVisibility);
     return () => document.removeEventListener("visibilitychange", handleVisibility);
   }, []);
 
-  // Pause rendering when the hero leaves the viewport.
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
@@ -409,7 +435,6 @@ export default function LandingScene() {
     return () => observer.disconnect();
   }, []);
 
-  // Track viewport width to shift and dim the helix on narrow mobile screens.
   useEffect(() => {
     const handleResize = () => setIsNarrow(window.innerWidth < 768);
     window.addEventListener("resize", handleResize, { passive: true });
@@ -425,7 +450,6 @@ export default function LandingScene() {
       fps: measured,
     });
     if (candidate !== "off") {
-      // Only ever step DOWN so the scene never oscillates on borderline hardware.
       setTier((prev) => stepDownTier(prev, candidate));
     }
   }
@@ -443,7 +467,7 @@ export default function LandingScene() {
     >
       <Canvas
         dpr={[1, settings.maxDpr]}
-        camera={{ position: [0, 0, 8.5], fov: 46, near: 0.1, far: 50 }}
+        camera={{ position: [0, 0, 8.6], fov: 45, near: 0.1, far: 50 }}
         frameloop={isPaused ? "never" : "always"}
         gl={{ alpha: true, antialias: true, powerPreference: "default" }}
         onCreated={({ gl }) => {
@@ -452,13 +476,13 @@ export default function LandingScene() {
           gl.domElement.setAttribute("aria-hidden", "true");
         }}
       >
-        <fog attach="fog" args={["#05060f", 10, 26]} />
+        <fog attach="fog" args={["#101014", 10, 26]} />
         <ambientLight intensity={0.45} />
-        <directionalLight position={[6, 5, 4]} intensity={1.8} color="#22d3ee" />
-        <directionalLight position={[-6, -3, -2]} intensity={1.4} color="#8b5cf6" />
+        <directionalLight position={[-6, 6, 4]} intensity={2.2} color="#B7F34A" />
+        <directionalLight position={[6, -2, -2]} intensity={1.9} color="#8057FF" />
 
-        <ParticleField count={settings.particles} />
-        <DnaHelix steps={settings.helixSteps} isNarrow={isNarrow} />
+        <ParticleField count={PARTICLE_COUNTS[tier]} />
+        <DnaHelix tier={tier} isNarrow={isNarrow} />
         <SceneController
           onFirstFrame={() => setReady(true)}
           onMeasuredFps={handleMeasuredFps}
@@ -467,7 +491,7 @@ export default function LandingScene() {
       </Canvas>
 
       {showFpsDebug ? (
-        <div className="bio-seq fixed right-3 bottom-3 z-50 rounded-md border border-border-default bg-surface/90 px-2.5 py-1 text-xs text-accent-cyan">
+        <div className="bio-seq fixed right-3 bottom-3 z-50 rounded-md border border-border-default bg-surface/90 px-2.5 py-1 text-xs text-accent-lime">
           tier: {tier} · fps: {fps ?? "…"}
         </div>
       ) : null}

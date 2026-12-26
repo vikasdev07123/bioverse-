@@ -6,12 +6,14 @@ import { useAppStore } from "@/stores/useAppStore";
 import { cn } from "@/utils/cn";
 
 interface GlobalSearchProps {
-  /** Visual size: compact for the header, prominent for the home hero. */
+  /** Visual size: compact for inline pages, hero for the bordered landing block. */
   size?: "compact" | "hero";
   placeholder?: string;
   initialValue?: string;
   label?: string;
   className?: string;
+  /** Optional custom button label for the hero search bar. */
+  buttonLabel?: string;
   /** Optional async transition hook (used on the home hero to run the camera dive). */
   onBeforeNavigate?: () => Promise<void>;
 }
@@ -22,6 +24,7 @@ export function GlobalSearch({
   initialValue = "",
   label = "Search a human gene, Ensembl ID, UniProt accession, PDB ID, or PMID",
   className,
+  buttonLabel = "Begin Exploration",
   onBeforeNavigate,
 }: GlobalSearchProps) {
   const [query, setQuery] = useState(initialValue);
@@ -66,40 +69,50 @@ export function GlobalSearch({
     <form
       role="search"
       onSubmit={handleSubmit}
-      className={cn("relative flex w-full items-center", className)}
+      className={cn(
+        "relative flex w-full items-center",
+        isHero
+          ? "flex-col gap-2 rounded-2xl border border-accent-lime/60 bg-surface/90 p-2 shadow-[0_0_40px_rgba(183,243,74,0.08)] backdrop-blur-md sm:flex-row sm:gap-2 sm:rounded-full"
+          : "",
+        className,
+      )}
     >
       <label className="sr-only" htmlFor={isHero ? "hero-search-input" : "header-search-input"}>
         {label}
       </label>
-      <Search
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute text-fg-muted",
-          isHero ? "left-4 h-5 w-5" : "left-3 h-4 w-4",
-        )}
-      />
-      <input
-        id={isHero ? "hero-search-input" : "header-search-input"}
-        type="search"
-        aria-label={label}
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-        placeholder={resolvedPlaceholder}
-        autoComplete="off"
-        spellCheck={false}
-        className={cn(
-          "bio-seq w-full rounded-lg border border-border-default bg-surface text-fg-primary placeholder:font-sans placeholder:tracking-normal placeholder:text-fg-muted transition focus:border-border-strong focus:bg-surface-raised",
-          isHero
-            ? "min-h-[52px] py-3.5 pl-12 pr-28 text-base shadow-lg shadow-black/40"
-            : "min-h-[40px] py-1.5 pl-9 pr-3 text-sm",
-        )}
-      />
+
+      <div className="relative flex w-full flex-1 items-center">
+        <Search
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute text-fg-muted",
+            isHero ? "left-4 h-5 w-5" : "left-3 h-4 w-4",
+          )}
+        />
+        <input
+          id={isHero ? "hero-search-input" : "header-search-input"}
+          type="search"
+          aria-label={label}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder={resolvedPlaceholder}
+          autoComplete="off"
+          spellCheck={false}
+          className={cn(
+            "bio-seq w-full text-fg-primary placeholder:font-sans placeholder:tracking-normal placeholder:text-fg-muted transition",
+            isHero
+              ? "min-h-[48px] rounded-xl bg-transparent py-2.5 pl-11 pr-3 text-sm focus:outline-none sm:rounded-full sm:text-base"
+              : "min-h-[44px] rounded-lg border border-border-default bg-surface py-2 pl-9 pr-3 text-sm focus:border-border-strong focus:bg-surface-raised",
+          )}
+        />
+      </div>
+
       {isHero ? (
         <button
           type="submit"
-          className="absolute right-1.5 inline-flex min-h-[44px] cursor-pointer items-center justify-center rounded-md bg-accent-cyan px-4 text-sm font-semibold text-fg-inverse transition hover:brightness-110"
+          className="cta-gradient inline-flex min-h-[44px] w-full shrink-0 cursor-pointer items-center justify-center rounded-xl px-6 py-2.5 text-sm font-semibold whitespace-nowrap transition hover:brightness-110 active:brightness-95 sm:w-auto sm:rounded-full"
         >
-          Explore
+          {buttonLabel}
         </button>
       ) : null}
     </form>

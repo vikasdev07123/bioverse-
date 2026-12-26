@@ -2,8 +2,8 @@ import { useMemo } from "react";
 import { generateHelix, projectHelix } from "@/scenes/helix";
 
 /**
- * Lightweight, zero-WebGL fallback background featuring soft radial gradients
- * and an inline SVG double helix generated with the exact same math as the 3D scene.
+ * Static v2 fallback featuring a lime-to-violet inline SVG double helix
+ * built with the exact same `generateHelix` / `projectHelix` math.
  */
 export function StaticHelixFallback() {
   const projected = useMemo(() => {
@@ -22,64 +22,66 @@ export function StaticHelixFallback() {
     .join(" ");
 
   return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-base"
-      style={{
-        backgroundImage:
-          "radial-gradient(ellipse 65% 55% at 75% 42%, rgba(34, 211, 238, 0.14), transparent 65%), radial-gradient(ellipse 55% 48% at 25% 22%, rgba(139, 92, 246, 0.13), transparent 65%)",
-      }}
-    >
+    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
       <svg
         viewBox="0 0 360 540"
-        className="absolute top-1/2 left-1/2 h-[110%] w-auto -translate-x-1/2 -translate-y-1/2 opacity-30 md:left-auto md:right-[6%] md:translate-x-0 md:opacity-75"
+        className="absolute top-1/2 left-1/2 h-[108%] w-auto -translate-x-1/2 -translate-y-1/2 opacity-30 md:left-auto md:right-[8%] md:translate-x-0 md:opacity-85"
         fill="none"
       >
-        {/* Base-pair rungs */}
+        <defs>
+          <linearGradient id="helix-backbone-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#B7F34A" />
+            <stop offset="100%" stopColor="#8057FF" />
+          </linearGradient>
+        </defs>
+
+        {/* Two-tone base-pair rungs meeting at the center */}
         {projected.strandA.map((a, i) => {
           const b = projected.strandB[i];
-          const color = i % 2 === 0 ? "#22d3ee" : "#8b5cf6";
-          const opacity = a.depth >= 0 ? 0.55 : 0.28;
+          const midX = (a.x + b.x) / 2;
+          const midY = (a.y + b.y) / 2;
+          const even = i % 2 === 0;
+          const opacity = a.depth >= 0 ? 0.72 : 0.34;
           return (
-            <line
-              key={i}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke={color}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              opacity={opacity}
-            />
+            <g key={i} opacity={opacity}>
+              <line
+                x1={a.x}
+                y1={a.y}
+                x2={midX}
+                y2={midY}
+                stroke={even ? "#B7F34A" : "#8057FF"}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+              <line
+                x1={midX}
+                y1={midY}
+                x2={b.x}
+                y2={b.y}
+                stroke={even ? "#8057FF" : "#B7F34A"}
+                strokeWidth="3.5"
+                strokeLinecap="round"
+              />
+            </g>
           );
         })}
 
-        {/* Backbone strands */}
-        <path d={pathA} stroke="#22d3ee" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
-        <path d={pathB} stroke="#a78bfa" strokeWidth="3.5" strokeLinecap="round" opacity="0.8" />
-
-        {/* Subtle nucleotide nodes */}
-        {projected.strandA.map((p, i) => (
-          <circle
-            key={`a-${i}`}
-            cx={p.x}
-            cy={p.y}
-            r={p.depth >= 0 ? 4.2 : 3}
-            fill="#22d3ee"
-            opacity={p.depth >= 0 ? 0.95 : 0.45}
-          />
-        ))}
-        {projected.strandB.map((p, i) => (
-          <circle
-            key={`b-${i}`}
-            cx={p.x}
-            cy={p.y}
-            r={p.depth >= 0 ? 4.2 : 3}
-            fill="#a78bfa"
-            opacity={p.depth >= 0 ? 0.9 : 0.45}
-          />
-        ))}
+        {/* Smooth lime-to-violet backbones */}
+        <path
+          d={pathA}
+          stroke="url(#helix-backbone-grad)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d={pathB}
+          stroke="url(#helix-backbone-grad)"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          opacity="0.88"
+        />
       </svg>
     </div>
   );

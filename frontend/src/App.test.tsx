@@ -7,7 +7,7 @@ describe("App shell", () => {
     render(<App />);
     expect(screen.getByText("BIOVERSE")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: "Explore the Hidden Universe of Life" }),
+      await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Data from public scientific databases. Every record shows its source."),
