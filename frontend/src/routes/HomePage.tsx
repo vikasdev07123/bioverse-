@@ -1,8 +1,10 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import gsap from "gsap";
-import { ExternalLink, Sparkles } from "lucide-react";
+import { DataSourcesStrip } from "@/components/home/DataSourcesStrip";
+import { ModuleBentoGrid } from "@/components/home/ModuleBentoGrid";
 import { Callout } from "@/components/ui/Callout";
+import { Sparkles } from "lucide-react";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
 import { GlowRing } from "@/components/ui/GlowRing";
 import { Pill } from "@/components/ui/Pill";
@@ -21,47 +23,6 @@ const EXAMPLE_GENES = [
   { symbol: "HBB", note: "Hemoglobin subunit beta" },
   { symbol: "INS", note: "Insulin" },
 ] as const;
-
-interface ModuleCardInfo {
-  title: string;
-  description: string;
-  status: string;
-  href?: string;
-}
-
-const MODULE_CARDS: ModuleCardInfo[] = [
-  {
-    title: "DNA Universe",
-    description: "Inspect human genes, transcripts, exons, and raw nucleotide sequences.",
-    status: "Coming soon",
-  },
-  {
-    title: "Protein Explorer",
-    description: "Compare experimental PDB structures with predicted AlphaFold models.",
-    status: "Coming soon",
-  },
-  {
-    title: "Mutation Lab",
-    description: "Explore known sequence variants without unverified clinical claims.",
-    status: "Coming soon",
-  },
-  {
-    title: "Bio Network",
-    description: "Trace protein–protein interactions and functional neighborhoods.",
-    status: "Coming soon",
-  },
-  {
-    title: "Alignment Studio",
-    description: "Run interactive pairwise sequence alignments with transparent scoring.",
-    status: "Available now: standalone app",
-    href: "https://alignment-visualizer.vercel.app",
-  },
-  {
-    title: "Research Intelligence",
-    description: "Review PubMed literature with verifiable citations and zero fabrication.",
-    status: "Coming soon",
-  },
-];
 
 /** Very faint decorative hexagon and molecule line art (~6% opacity). */
 function MoleculeLineArt() {
@@ -90,13 +51,11 @@ export default function HomePage() {
   usePageTitle("");
 
   const heroContentRef = useRef<HTMLDivElement>(null);
-  const cardsSectionRef = useRef<HTMLElement>(null);
   const navigate = useNavigate();
 
   const { reducedMotion, userReduced, toggleUserReduced } = useReducedEffects();
   const [webglAvailable] = useState<boolean>(detectWebGLSupport);
   const [shouldLoadScene, setShouldLoadScene] = useState(false);
-  const [cardsVisible, setCardsVisible] = useState(reducedMotion);
   const overlayOpacity = useSceneStore((state) => state.overlayOpacity);
 
   const qualityTier = chooseQualityTier({
@@ -147,28 +106,6 @@ export default function HomePage() {
 
     return () => ctx.revert();
   }, [reducedMotion]);
-
-  useEffect(() => {
-    if (reducedMotion || cardsVisible) return;
-    const section = cardsSectionRef.current;
-    if (!section || typeof IntersectionObserver === "undefined") {
-      setCardsVisible(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setCardsVisible(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.12 },
-    );
-
-    observer.observe(section);
-    return () => observer.disconnect();
-  }, [reducedMotion, cardsVisible]);
 
   return (
     <div className="w-full">
@@ -302,42 +239,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Module cards placeholder (upgraded to bento grid in Feature 4) */}
-      <section
-        ref={cardsSectionRef}
-        aria-labelledby="six-ways-heading"
-        className="mx-auto w-full max-w-7xl px-4 py-20 sm:px-6 lg:px-8"
-      >
-        <h2 id="six-ways-heading" className="text-3xl font-bold text-fg-primary sm:text-4xl">
-          Six ways to explore
-        </h2>
-        <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {MODULE_CARDS.map((card, index) => (
-            <article
-              key={card.title}
-              style={{ transitionDelay: cardsVisible ? `${index * 60}ms` : "0ms" }}
-              className={`rounded-2xl border border-border-subtle bg-surface p-6 transition-all duration-500 ${
-                cardsVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-              }`}
-            >
-              <h3 className="text-lg font-semibold text-fg-primary">{card.title}</h3>
-              <p className="mt-1.5 text-sm text-fg-secondary">{card.description}</p>
-              <p className="mt-3 text-xs text-fg-muted">{card.status}</p>
-              {card.href ? (
-                <a
-                  href={card.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-accent-lime"
-                >
-                  Open Alignment Studio
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              ) : null}
-            </article>
-          ))}
-        </div>
-      </section>
+      <ModuleBentoGrid reducedMotion={reducedMotion} />
+      <DataSourcesStrip reducedMotion={reducedMotion} />
     </div>
   );
 }

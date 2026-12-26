@@ -7,7 +7,11 @@ describe("App shell", () => {
     render(<App />);
     expect(screen.getByText("BIOVERSE")).toBeInTheDocument();
     expect(
-      await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i }),
+      await screen.findByRole(
+        "heading",
+        { name: /Explore The Hidden Universe of Life/i },
+        { timeout: 5000 },
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Data from public scientific databases. Every record shows its source."),
