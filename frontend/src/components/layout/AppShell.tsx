@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { LogoMark } from "@/components/layout/LogoMark";
 import { GlobalSearch } from "@/components/ui/GlobalSearch";
@@ -17,6 +17,8 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const location = useLocation();
+  const isHome = location.pathname === "/";
 
   return (
     <div className="flex min-h-screen flex-col text-fg-primary">
@@ -105,7 +107,10 @@ export function AppShell({ children }: AppShellProps) {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8"
+        className={cn(
+          "w-full flex-1",
+          isHome ? "" : "mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8",
+        )}
       >
         {children}
       </main>

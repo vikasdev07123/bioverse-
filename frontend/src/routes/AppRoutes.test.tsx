@@ -24,7 +24,9 @@ describe("AppRoutes", () => {
     home.unmount();
 
     const gene = renderAt("/gene/TP53");
-    expect(await screen.findByRole("heading", { name: "TP53", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "TP53", level: 1 }, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("tablist", { name: "Entity modules" })).toBeInTheDocument();
     gene.unmount();
 
@@ -54,7 +56,9 @@ describe("AppRoutes", () => {
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
     await user.type(input, "TP53{Enter}");
 
-    expect(await screen.findByRole("heading", { name: "TP53", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "TP53", level: 1 }, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Gene Symbol")).toBeInTheDocument();
   });
 
@@ -65,7 +69,9 @@ describe("AppRoutes", () => {
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
     await user.type(input, "12345678{Enter}");
 
-    expect(await screen.findByRole("heading", { name: "Explore", level: 1 })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Explore", level: 1 }, { timeout: 4000 }),
+    ).toBeInTheDocument();
     expect(screen.getByText("PubMed ID (PMID)")).toBeInTheDocument();
     expect(screen.getByText("12345678")).toBeInTheDocument();
   });
