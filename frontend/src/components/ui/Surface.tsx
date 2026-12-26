@@ -3,19 +3,19 @@ import { cn } from "@/utils/cn";
 
 interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
-  /** Enables the pointer-following lime spotlight gradient on fine pointers. */
+  /** Enables a subtle pointer-following radial tint on fine pointers. */
   spotlight?: boolean;
-  /** Highlights the card border in lime (used for featured cards). */
+  /** Highlights the card border softly in primary muted lime. */
   highlighted?: boolean;
 }
 
 /**
- * Elevated card surface with a crisp 1px border and an optional pointer-following
- * radial spotlight driven by CSS variables `--mx` and `--my`.
+ * Clean scientific SaaS card surface with a 1px border, subtle elevation,
+ * and optional pointer-following spotlight driven by CSS variables `--mx`/`--my`.
  */
 export function Surface({
   children,
-  spotlight = true,
+  spotlight = false,
   highlighted = false,
   className,
   onPointerMove,
@@ -26,20 +26,16 @@ export function Surface({
     if (!spotlight || event.pointerType !== "mouse") return;
 
     const rect = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-
-    // Updating CSS variables avoids React re-renders on every pixel moved.
-    event.currentTarget.style.setProperty("--mx", `${x}px`);
-    event.currentTarget.style.setProperty("--my", `${y}px`);
+    event.currentTarget.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+    event.currentTarget.style.setProperty("--my", `${event.clientY - rect.top}px`);
   }
 
   return (
     <div
       onPointerMove={handlePointerMove}
       className={cn(
-        "relative overflow-hidden rounded-2xl border bg-surface",
-        highlighted ? "border-accent-lime/45" : "border-border-subtle",
+        "card-shadow relative overflow-hidden rounded-xl border bg-surface",
+        highlighted ? "border-accent-lime/40" : "border-border-subtle",
         spotlight ? "surface-spotlight" : "",
         className,
       )}

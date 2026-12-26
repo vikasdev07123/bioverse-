@@ -34,9 +34,6 @@ export function relativeLuminance(hex: string): number {
   return 0.2126 * channelToLinear(r) + 0.7152 * channelToLinear(g) + 0.0722 * channelToLinear(b);
 }
 
-/**
- * Returns the WCAG contrast ratio between two hex colors (range: 1 to 21).
- */
 export function contrastRatio(foreground: string, background: string): number {
   const l1 = relativeLuminance(foreground);
   const l2 = relativeLuminance(background);
@@ -46,21 +43,20 @@ export function contrastRatio(foreground: string, background: string): number {
 }
 
 /**
- * Core v2 dark theme color constants mirrored in `src/index.css`.
- * Keeping them here lets Vitest verify contrast automatically.
+ * Core scientific SaaS color constants mirrored in `src/index.css`.
  */
 export const TOKENS_DARK = {
-  bgBase: "#101014",
-  bgSurface: "#16161C",
-  bgSurfaceRaised: "#1C1C24",
-  textPrimary: "#F2F2F5",
-  textMuted: "#A3A3AF",
-  lime: "#B7F34A",
-  textOnLime: "#101014",
-  violet: "#8057FF",
-  violetText: "#B7A2FF",
-  // Verified for >= 4.5:1 with pure white (#FFFFFF) text across the entire gradient.
-  ctaStart: "#5E3CE0",
-  ctaEnd: "#BC2E29",
+  bgBase: "#0C1110",
+  bgSurface: "#121917",
+  bgSurfaceRaised: "#18211E",
+  textPrimary: "#EDF1EF",
+  textMuted: "#8FA099",
+  lime: "#9FC96B",
+  textOnLime: "#0C1110",
+  violet: "#9B8EC4",
+  violetText: "#B9AFE0",
+  cyan: "#67B7C2",
+  ctaStart: "#24574A",
+  ctaEnd: "#1E4B59",
   white: "#FFFFFF",
 } as const;

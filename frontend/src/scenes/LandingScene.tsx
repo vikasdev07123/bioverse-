@@ -11,8 +11,8 @@ import {
 } from "@/scenes/quality";
 import { useSceneStore } from "@/stores/sceneStore";
 
-const COLOR_LIME = new THREE.Color("#B7F34A");
-const COLOR_VIOLET = new THREE.Color("#8057FF");
+const COLOR_LIME = new THREE.Color("#9FC96B");
+const COLOR_VIOLET = new THREE.Color("#9B8EC4");
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
 
 const TUBE_SEGMENTS: Record<ActiveQualityTier, { tubular: number; radial: number }> = {
@@ -476,10 +476,10 @@ export default function LandingScene() {
           gl.domElement.setAttribute("aria-hidden", "true");
         }}
       >
-        <fog attach="fog" args={["#101014", 10, 26]} />
-        <ambientLight intensity={0.45} />
-        <directionalLight position={[-6, 6, 4]} intensity={2.2} color="#B7F34A" />
-        <directionalLight position={[6, -2, -2]} intensity={1.9} color="#8057FF" />
+        <fog attach="fog" args={["#0C1110", 10, 26]} />
+        <ambientLight intensity={0.5} />
+        <directionalLight position={[-6, 6, 4]} intensity={2.0} color="#9FC96B" />
+        <directionalLight position={[6, -2, -2]} intensity={1.7} color="#67B7C2" />
 
         <ParticleField count={PARTICLE_COUNTS[tier]} />
         <DnaHelix tier={tier} isNarrow={isNarrow} />

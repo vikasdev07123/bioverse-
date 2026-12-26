@@ -30,8 +30,9 @@ export function StaticHelixFallback() {
       >
         <defs>
           <linearGradient id="helix-backbone-grad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#B7F34A" />
-            <stop offset="100%" stopColor="#8057FF" />
+            <stop offset="0%" stopColor="#9FC96B" />
+            <stop offset="55%" stopColor="#67B7C2" />
+            <stop offset="100%" stopColor="#9B8EC4" />
           </linearGradient>
         </defs>
 
@@ -41,7 +42,7 @@ export function StaticHelixFallback() {
           const midX = (a.x + b.x) / 2;
           const midY = (a.y + b.y) / 2;
           const even = i % 2 === 0;
-          const opacity = a.depth >= 0 ? 0.72 : 0.34;
+          const opacity = a.depth >= 0 ? 0.65 : 0.3;
           return (
             <g key={i} opacity={opacity}>
               <line
@@ -49,8 +50,8 @@ export function StaticHelixFallback() {
                 y1={a.y}
                 x2={midX}
                 y2={midY}
-                stroke={even ? "#B7F34A" : "#8057FF"}
-                strokeWidth="3.5"
+                stroke={even ? "#9FC96B" : "#9B8EC4"}
+                strokeWidth="3"
                 strokeLinecap="round"
               />
               <line
@@ -58,8 +59,8 @@ export function StaticHelixFallback() {
                 y1={midY}
                 x2={b.x}
                 y2={b.y}
-                stroke={even ? "#8057FF" : "#B7F34A"}
-                strokeWidth="3.5"
+                stroke={even ? "#67B7C2" : "#9FC96B"}
+                strokeWidth="3"
                 strokeLinecap="round"
               />
             </g>

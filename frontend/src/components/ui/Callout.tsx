@@ -13,7 +13,7 @@ interface CalloutProps {
  * Always aria-hidden because the underlying helix illustration is decorative.
  */
 export function Callout({ label, align = "left", tone = "lime", className }: CalloutProps) {
-  const strokeColor = tone === "lime" ? "#B7F34A" : "#B7A2FF";
+  const strokeColor = tone === "lime" ? "#9FC96B" : "#B9AFE0";
   const dotClass = tone === "lime" ? "bg-accent-lime" : "bg-accent-violet-text";
 
   return (
