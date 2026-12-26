@@ -307,7 +307,7 @@ export default function HomePage() {
                   type="button"
                   title={gene.note}
                   onClick={() => void handleExampleClick(gene.symbol)}
-                  className="bio-seq inline-flex min-h-[36px] cursor-pointer items-center rounded-full border border-border-default bg-surface/85 px-3.5 py-1 text-xs font-medium text-fg-primary backdrop-blur-sm transition hover:border-border-strong hover:text-accent-cyan"
+                  className="bio-seq inline-flex min-h-[44px] cursor-pointer items-center rounded-full border border-border-default bg-surface/85 px-4 py-2 text-xs font-medium text-fg-primary backdrop-blur-sm transition hover:border-border-strong hover:text-accent-cyan"
                 >
                   {gene.symbol}
                 </button>
