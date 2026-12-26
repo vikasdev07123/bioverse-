@@ -9,48 +9,40 @@
 - **One shared entity model:** Six independent modules act as lenses on one biological entity (gene, transcript, protein, structure, variants, interactions, and literature), opened via global search and the tabbed `/gene/:id/*` entity page.
 - **Independent module folders:** Each feature lives under `frontend/src/modules/<name>/` with a public `index.ts` barrel export so modules stay easy to develop, test, and lazy-load.
 - **Scientific transparency:** Every record shows its source, identifier, public URL, retrieval timestamp, and evidence category (`experimental`, `predicted`, `curated`, `unreviewed`, or `ai-generated`). No clinical interpretation and no invented references.
-- **Accessibility & responsiveness:** Semantic HTML landmarks, skip-to-content link, visible focus rings, `prefers-reduced-motion` support, focus management on route changes, and `eslint-plugin-jsx-a11y` checks in CI.
+- **Honesty rules:** No login UI, no fabricated numbers or data, decorative illustrations explicitly labeled as decorative, and truthful module status chips.
 
-## 3D Landing Scene Rules (Step 2)
+## Visual Identity v2 Design Tokens
 
-Target hardware is an ordinary laptop (Intel i5, 2 GB GPU):
+All theme colors live as CSS custom properties in `frontend/src/index.css` so a light theme (Step 2c) can override `[data-theme="light"]` without touching components:
 
-- **100% procedural:** No external 3D models, image textures, HDR environment maps, or post-processing passes (no bloom). Glow is achieved with emissive materials and additive-blended vertex-colored particles.
-- **Minimal dependencies:** Uses only `three`, `@react-three/fiber`, and `gsap`.
-- **Instanced geometry:** The DNA double helix uses three `THREE.InstancedMesh` objects (strand A spheres, strand B spheres, base-pair cylinder rungs) and the particle field uses a single `THREE.Points` draw call.
-- **Lifecycle safety:** Pauses rendering when `document.hidden` is true or the hero leaves the viewport (`IntersectionObserver`), kills active GSAP tweens on unmount, and calls `.dispose()` on manually created geometries and materials.
-- **Decorative canvas:** Marked `aria-hidden="true"` and `tabIndex={-1}` so screen readers and keyboard users go straight to the headline and search box.
+- **Surfaces:** `#101014` (`--bg-base`), `#16161C` (`--bg-surface`), `#1C1C24` (`--bg-surface-raised`), borders `rgba(255, 255, 255, 0.08)`
+- **Text:** `#F2F2F5` primary, `#A3A3AF` muted, `#101014` text-on-lime
+- **Accents:** Lime `#B7F34A`, Violet `#8057FF`, light violet text `#B7A2FF`
+- **Primary CTA gradient:** `#5E3CE0` → `#BC2E29` (verified ≥ 4.5:1 with pure white `#FFFFFF` text across both stops in `src/utils/contrast.test.ts`)
+- **Self-hosted typography (`@fontsource`):** Space Grotesk (display/headings), Inter (UI), JetBrains Mono (sequences/IDs/micro-labels), Instrument Serif italic (single accent word per heading)
 
-### Quality Tiers
+## Reusable UI Primitives (`frontend/src/components/ui/`)
 
-Managed by `frontend/src/scenes/quality.ts`. The scene starts in `high` and measures FPS after ~2 seconds; it only ever steps **down** (never back up) to prevent flicker on borderline hardware.
+- `Button` — `primary` (gradient), `secondary` (lime outline), `ghost`; visible focus ring, `44px` minimum height.
+- `Pill` — monospace status chips (`neutral`, `lime`, `violet`, `success`, `warning`).
+- `SectionLabel` — uppercase mono eyebrow label with a leading hairline rule.
+- `Surface` — 1px bordered card with pointer-following radial spotlight driven by CSS variables `--mx` and `--my` (disabled on touch and under `prefers-reduced-motion`).
+- `Callout` — decorative SVG leader line, pulsing dot, and mono label (`aria-hidden="true"`).
+- `GlowRing` — decorative radial lime glow with two thin ring outlines and a CSS-transform orbiting dot (`aria-hidden="true"`).
 
-| Tier | Condition | Particles | Helix Steps | Max DPR |
-| --- | --- | --- | --- | --- |
-| `high` | Default, or FPS ≥ 50 | 1800 | 72 | 1.5 |
-| `medium` | FPS 35–49 | 1000 | 56 | 1.25 |
-| `low` | FPS < 35 | 500 | 40 | 1.0 |
-| `off` | No WebGL, `prefers-reduced-motion`, or "Reduce effects" toggled on | Static SVG | Static SVG (36) | — |
+## 3D Landing Scene Rules (Step 2 / Step 2b)
 
-### Fallback Behavior
-
-When the tier is `off`, WebGL is unavailable, or the lazy 3D chunk fails to load (`SceneErrorBoundary`), the hero renders `StaticHelixFallback.tsx`: radial cyan/violet gradients over `#05060f` plus an inline SVG helix generated with `generateHelix` and `projectHelix`. The hero text and search box remain usable before the 3D chunk finishes loading.
-
-## Services Layer Rules
-
-When real API calls are added in later steps, every service under `frontend/src/services/` must follow these rules:
-
-1. Return both the parsed domain data and a `SourceRef` provenance object created via `createSourceRef(...)`.
-2. Handle missing records, network failures, and unexpected payloads gracefully with clear, user-readable states.
-3. Cache requests and deduplicate fetches with **TanStack Query** (`QueryClient`).
-4. Never embed secret API keys or private credentials in frontend code.
+- **100% procedural:** No external models, textures, HDR maps, or post-processing.
+- **Glossy helix geometry:** Two smooth `THREE.TubeGeometry` backbones along `THREE.CatmullRomCurve3` with vertex colors blending lime (top) → violet (bottom), plus instanced two-tone `THREE.CapsuleGeometry` rungs alternating pairs.
+- **Lifecycle safety:** Pauses when `document.hidden` is true or offscreen (`IntersectionObserver`), kills active GSAP tweens on unmount, and disposes manually created geometries and materials.
+- **Quality tiers (`src/scenes/quality.ts`):** Starts in `high` and measures FPS after ~2s; steps **down** only (`high` ≥ 50 FPS, `medium` 35–49 FPS, `low` < 35 FPS, `off` when WebGL unavailable / reduced motion / user toggle).
+- **Fallback (`StaticHelixFallback.tsx`):** Matching lime-to-violet inline SVG helix generated via `generateHelix` + `projectHelix`, inside `SceneErrorBoundary`.
 
 ## Performance Budget
 
 - **Initial JavaScript bundle:** under **200 KB gzipped**.
-- **Route-level code splitting:** All routes are loaded via `React.lazy` + `Suspense`.
-- **On-demand 3D chunk:** `LandingScene.tsx` (and Three.js / React Three Fiber) is lazy-loaded inside `requestAnimationFrame` after first paint, never bundled into the main entry chunk.
-- **Self-hosted fonts:** Loaded locally via `@fontsource` to avoid third-party CDN latency and layout shifts.
+- **Route-level code splitting:** All routes loaded with `React.lazy` + `Suspense`.
+- **On-demand 3D chunk:** `LandingScene.tsx` (Three.js + React Three Fiber) is lazy-loaded inside `requestAnimationFrame` after first paint.
 
 ## Folder Map
 
@@ -60,19 +52,21 @@ Bioverse/
 ├── docs/                      # Architecture, data source catalog, progress log
 ├── frontend/
 │   ├── vercel.json            # SPA rewrites, security headers, asset caching
+│   ├── public/                # favicon.svg, apple-touch-icon.png
 │   └── src/
 │       ├── components/
 │       │   ├── evidence/      # EvidenceBadge and provenance UI
-│       │   ├── layout/        # AppShell, header, footer, logo mark
-│       │   └── ui/            # Shared primitives (Button, GlobalSearch)
-│       ├── hooks/             # Custom React hooks (usePageTitle, useReducedEffects)
+│       │   ├── home/          # ModuleBentoGrid, DataSourcesStrip
+│       │   ├── layout/        # AppShell (header v2 + dialog menu), LogoMark
+│       │   └── ui/            # Button, Pill, SectionLabel, Surface, Callout, GlowRing, GlobalSearch
+│       ├── hooks/             # usePageTitle, useReducedEffects
 │       ├── modules/           # dna, protein, mutation, network, alignment, research
 │       ├── routes/            # Lazy-loaded route pages and router table
-│       ├── scenes/            # Procedural 3D helix, quality tiers, SVG fallback
+│       ├── scenes/            # Glossy tube helix, quality tiers, SVG fallback
 │       ├── services/          # Scientific ID detection & provenance helpers
 │       ├── stores/            # Zustand stores (useAppStore, sceneStore)
 │       ├── test/              # Vitest + Testing Library setup
 │       ├── types/             # Shared TypeScript types
-│       └── utils/             # General utility helpers
+│       └── utils/             # cn, contrast ratio helpers
 └── README.md
 ```

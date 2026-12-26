@@ -94,13 +94,14 @@ export default function HomePage() {
     if (!container || reducedMotion) return;
 
     const ctx = gsap.context(() => {
+      // Keep above-the-fold text readable immediately (never start at opacity: 0)
+      // while still giving a gentle, cohesive entrance rise.
       gsap.from("[data-hero-item]", {
-        y: 18,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.08,
+        y: 14,
+        duration: 0.55,
+        stagger: 0.06,
         ease: "power2.out",
-        clearProps: "transform,opacity",
+        clearProps: "transform",
       });
     }, container);
 
@@ -108,7 +109,7 @@ export default function HomePage() {
   }, [reducedMotion]);
 
   return (
-    <div className="w-full">
+    <div className="w-full overflow-x-hidden">
       {/* Dive fade overlay matching #101014 base color */}
       {overlayOpacity > 0 ? (
         <div
@@ -195,7 +196,7 @@ export default function HomePage() {
 
             <h1
               data-hero-item
-              className="mt-6 font-display text-[clamp(2.5rem,7vw,5.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.03em] text-fg-primary focus:outline-none"
+              className="mt-6 font-display text-[clamp(2.2rem,7vw,5.5rem)] font-bold uppercase leading-[0.95] tracking-[-0.03em] text-fg-primary focus:outline-none"
             >
               <span className="block text-accent-lime">Explore</span>{" "}
               <span className="block">The Hidden Universe of Life</span>

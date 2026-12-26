@@ -7,6 +7,10 @@ dist/
 frontend/dist/
 frontend/dist-ssr/
 
+# Local verification screenshots & Lighthouse reports
+artifacts/
+frontend/artifacts/
+
 # Logs
 *.log
 npm-debug.log*

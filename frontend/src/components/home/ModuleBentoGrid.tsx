@@ -220,22 +220,25 @@ const BASE_COLOR: Record<string, string> = {
 /** Pairwise sequence alignment preview using classic nucleotide colors. */
 function AlignmentIllustration() {
   return (
-    <div className="flex h-24 w-full flex-col justify-center gap-1.5" aria-hidden="true">
-      <div className="flex gap-1">
+    <div
+      className="flex h-24 w-full max-w-full flex-col justify-center gap-1.5 overflow-x-auto"
+      aria-hidden="true"
+    >
+      <div className="flex w-full min-w-0 justify-between gap-0.5 sm:gap-1">
         {ALIGN_TOP.map((base, i) => (
           <span
             key={`t-${i}`}
-            className={`bio-seq flex h-7 w-7 items-center justify-center rounded border text-[11px] font-semibold ${BASE_COLOR[base]}`}
+            className={`bio-seq flex h-6 min-w-0 flex-1 items-center justify-center rounded border text-[10px] font-semibold sm:h-7 sm:text-[11px] ${BASE_COLOR[base]}`}
           >
             {base}
           </span>
         ))}
       </div>
-      <div className="flex gap-1">
+      <div className="flex w-full min-w-0 justify-between gap-0.5 sm:gap-1">
         {ALIGN_TOP.map((base, i) => {
           const match = base === ALIGN_BOT[i];
           return (
-            <span key={`m-${i}`} className="flex h-2 w-7 items-center justify-center">
+            <span key={`m-${i}`} className="flex h-2 min-w-0 flex-1 items-center justify-center">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   match ? "bg-accent-lime" : "bg-orange-400/80"
@@ -245,11 +248,11 @@ function AlignmentIllustration() {
           );
         })}
       </div>
-      <div className="flex gap-1">
+      <div className="flex w-full min-w-0 justify-between gap-0.5 sm:gap-1">
         {ALIGN_BOT.map((base, i) => (
           <span
             key={`b-${i}`}
-            className={`bio-seq flex h-7 w-7 items-center justify-center rounded border text-[11px] font-semibold ${BASE_COLOR[base]}`}
+            className={`bio-seq flex h-6 min-w-0 flex-1 items-center justify-center rounded border text-[10px] font-semibold sm:h-7 sm:text-[11px] ${BASE_COLOR[base]}`}
           >
             {base}
           </span>

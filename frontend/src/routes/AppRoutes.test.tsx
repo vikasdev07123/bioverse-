@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -59,8 +59,8 @@ describe("AppRoutes", () => {
 
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
     await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i });
-    await user.clear(input);
-    await user.type(input, "TP53{Enter}");
+    fireEvent.change(input, { target: { value: "TP53" } });
+    await user.click(screen.getByRole("button", { name: "Begin Exploration" }));
 
     expect(
       await screen.findByRole("heading", { name: "TP53", level: 1 }, { timeout: 5000 }),
@@ -74,8 +74,7 @@ describe("AppRoutes", () => {
 
     const input = await screen.findByLabelText("Search a human gene or scientific identifier");
     await screen.findByRole("heading", { name: /Explore The Hidden Universe of Life/i });
-    await user.clear(input);
-    await user.type(input, "12345678");
+    fireEvent.change(input, { target: { value: "12345678" } });
     await user.click(screen.getByRole("button", { name: "Begin Exploration" }));
 
     expect(
